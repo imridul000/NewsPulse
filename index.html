@@ -1,0 +1,256 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101827">
+<meta name="description" content="NewsPulse - Your daily news and trending stories.">
+<title>NewsPulse - Stay Informed</title>
+
+<style>
+* {box-sizing:border-box;margin:0;padding:0}
+body {
+  font-family:Arial,sans-serif;
+  background:#f3f5f9;
+  color:#182033;
+}
+header {
+  background:#101827;
+  color:white;
+  padding:20px 17px;
+}
+.brand {
+  font-size:27px;
+  font-weight:800;
+}
+.brand span {color:#36b7f5}
+.tagline {font-size:12px;color:#aab5c5;margin-top:5px}
+.search {
+  margin-top:17px;
+  width:100%;
+  padding:13px;
+  border:0;
+  border-radius:9px;
+  font-size:15px;
+}
+nav {
+  display:flex;
+  overflow-x:auto;
+  gap:9px;
+  padding:13px;
+  background:white;
+}
+nav button {
+  white-space:nowrap;
+  border:0;
+  border-radius:20px;
+  padding:9px 15px;
+  background:#edf1f7;
+  color:#26354a;
+  font-weight:600;
+}
+nav button.active {background:#1769d2;color:white}
+main {padding:16px}
+.section-title {
+  font-size:19px;
+  margin:20px 0 12px;
+}
+.hero {
+  background:linear-gradient(130deg,#123b70,#1685b5);
+  color:white;
+  border-radius:14px;
+  padding:23px;
+}
+.hero h2 {font-size:22px;margin-bottom:9px}
+.hero p {font-size:13px;line-height:1.5;color:#e1efff}
+.news-card {
+  background:white;
+  border-radius:12px;
+  padding:16px;
+  margin-bottom:12px;
+  box-shadow:0 2px 9px #0000000b;
+}
+.news-card h3 {font-size:16px;margin:8px 0}
+.news-card p {font-size:13px;color:#697586;line-height:1.5}
+.category {font-size:11px;color:#1473ce;font-weight:bold}
+.news-card a {
+  display:inline-block;
+  margin-top:12px;
+  color:#1769d2;
+  text-decoration:none;
+  font-size:13px;
+  font-weight:bold;
+}
+footer {
+  text-align:center;
+  padding:25px;
+  color:#8290a1;
+  font-size:12px;
+}
+#status {font-size:12px;color:#68758a;margin:12px 0}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="brand">News<span>Pulse</span> ⚡</div>
+  <div class="tagline">Stay informed. Stay ahead.</div>
+  <input class="search" id="search"
+    placeholder="Search news and topics..."
+    oninput="renderNews()">
+</header>
+
+<nav id="categories">
+  <button class="active" onclick="setCategory('All',this)">All</button>
+  <button onclick="setCategory('India',this)">India</button>
+  <button onclick="setCategory('West Bengal',this)">West Bengal</button>
+  <button onclick="setCategory('World',this)">World</button>
+  <button onclick="setCategory('Education',this)">Education</button>
+  <button onclick="setCategory('Sports',this)">Sports</button>
+  <button onclick="setCategory('Technology',this)">Technology</button>
+  <button onclick="setCategory('Business',this)">Business</button>
+</nav>
+
+<main>
+  <div class="hero">
+    <h2>Your world, in one place.</h2>
+    <p>Discover breaking news, regional updates and trending stories from trusted sources.</p>
+  </div>
+
+  <h2 class="section-title">Latest Headlines</h2>
+  <div id="status">Loading news...</div>
+  <div id="newsList"></div>
+
+  <h2 class="section-title">Explore News</h2>
+  <div class="news-card">
+    <h3>West Bengal Local News</h3>
+    <p>Explore news from Malda, Raiganj, Uttar Dinajpur and across West Bengal.</p>
+    <a href="https://news.google.com/search?q=West+Bengal" target="_blank">Explore →</a>
+  </div>
+
+  <div class="news-card">
+    <h3>Trending on the Internet</h3>
+    <p>Discover popular discussions, viral stories and emerging topics.</p>
+    <a href="https://trends.google.com/trending?geo=IN" target="_blank">Explore trends →</a>
+  </div>
+
+  <div class="news-card">
+    <h3>Facebook Public News</h3>
+    <p>Explore publicly available Facebook news and discussions.</p>
+    <a href="https://www.facebook.com/search/top?q=india%20news" target="_blank">Explore Facebook →</a>
+  </div>
+</main>
+
+<footer>
+  NewsPulse © 2026<br>
+  Your daily news companion.
+</footer>
+
+<script>
+let category = "All";
+let articles = [];
+
+const feeds = {
+  India: "https://news.google.com/rss?hl=en-IN&gl=IN&ceid=IN:en",
+  "West Bengal": "https://news.google.com/rss/search?q=West+Bengal&hl=en-IN&gl=IN&ceid=IN:en",
+  World: "https://news.google.com/rss?hl=en-US&gl=US&ceid=US:en",
+  Education: "https://news.google.com/rss/search?q=India+education&hl=en-IN&gl=IN&ceid=IN:en",
+  Sports: "https://news.google.com/rss/search?q=India+sports&hl=en-IN&gl=IN&ceid=IN:en",
+  Technology: "https://news.google.com/rss/search?q=India+technology&hl=en-IN&gl=IN&ceid=IN:en",
+  Business: "https://news.google.com/rss/search?q=India+business&hl=en-IN&gl=IN&ceid=IN:en"
+};
+
+const localFeed = "https://news.google.com/rss/search?q=Malda+OR+Raiganj+OR+Uttar+Dinajpur&hl=en-IN&gl=IN&ceid=IN:en";
+
+async function fetchFeed(url,label) {
+  try {
+    const api = "https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(url);
+    const response = await fetch(api);
+    const data = await response.json();
+    if (data.status === "ok") {
+      return data.items.map(item => ({
+        title:item.title,
+        link:item.link,
+        date:item.pubDate,
+        source:item.author || label,
+        category:label
+      }));
+    }
+  } catch(e) {}
+  return [];
+}
+
+async function loadNews() {
+  document.getElementById("status").textContent = "Fetching latest headlines...";
+  const results = await Promise.all([
+    fetchFeed(feeds.India,"India"),
+    fetchFeed(feeds["West Bengal"],"West Bengal"),
+    fetchFeed(localFeed,"Local"),
+    fetchFeed(feeds.World,"World"),
+    fetchFeed(feeds.Education,"Education"),
+    fetchFeed(feeds.Sports,"Sports"),
+    fetchFeed(feeds.Technology,"Technology"),
+    fetchFeed(feeds.Business,"Business")
+  ]);
+  articles = results.flat();
+  articles.sort((a,b)=>new Date(b.date)-new Date(a.date));
+  renderNews();
+}
+
+function setCategory(value,button) {
+  category=value;
+  document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+  button.classList.add("active");
+  renderNews();
+}
+
+function renderNews() {
+  const query=document.getElementById("search").value.toLowerCase();
+  let filtered=articles.filter(a=>{
+    const matchesCategory=category==="All" || a.category===category;
+    const matchesSearch=a.title.toLowerCase().includes(query);
+    return matchesCategory && matchesSearch;
+  });
+
+  const list=document.getElementById("newsList");
+  list.innerHTML="";
+
+  if(!filtered.length) {
+    list.innerHTML='<div class="news-card">No matching news found. Please try another category or search.</div>';
+  }
+
+  filtered.slice(0,60).forEach(a=>{
+    const card=document.createElement("div");
+    card.className="news-card";
+
+    const tag=document.createElement("div");
+    tag.className="category";
+    tag.textContent=a.category.toUpperCase();
+
+    const heading=document.createElement("h3");
+    heading.textContent=a.title;
+
+    const info=document.createElement("p");
+    info.textContent=a.source+" • "+a.date;
+
+    const link=document.createElement("a");
+    link.href=a.link;
+    link.target="_blank";
+    link.rel="noopener noreferrer";
+    link.textContent="Read full story →";
+
+    card.append(tag,heading,info,link);
+    list.appendChild(card);
+  });
+
+  document.getElementById("status").textContent =
+    filtered.length+" headlines available";
+}
+
+loadNews();
+</script>
+
+</body>
+</html>
